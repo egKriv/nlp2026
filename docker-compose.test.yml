@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: poetry_test
+    ports:
+      - "5433:5432"        # хост 5433 → контейнер 5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d poetry_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    volumes:
+      - pg_test_data:/var/lib/postgresql/data
+
+  tests:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/poetry_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/poetry_test
+    command: ["pytest", "-v"]
+
+volumes:
+  pg_test_data:
